@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1304,
+    "checkedRequirements": 1312,
     "checkedRequirementsEditionExplicit": 621,
-    "checkedRequirementsWithTests": 1170,
-    "rules": 1167,
+    "checkedRequirementsWithTests": 1176,
+    "rules": 1390,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 1118,
+    "rulesWithTests": 1341,
     "rulesWithoutTests": 49,
-    "testFunctions": 2384
+    "testFunctions": 2393
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -38734,7 +38734,7 @@
       "edition": "2014",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the schema check skips the macros whose types it has no schema for (those of ST 2067-101, ST 2067-103 and other specifications), so their Name is not checked, and it does not report a Macro without an xsi:type, an instance of the abstract MacroType",
+      "reason": "the schema check skips the macros whose types it has no schema for (those of specifications other than ST 2067-101 and ST 2067-103), so their Name is not checked, and it does not report a Macro without an xsi:type, an instance of the abstract MacroType",
       "rules": [
         "ST2067-100:2014:4.2/OutputProfileListTypeElementMissing",
         "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedElement",
@@ -39541,19 +39541,29 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st2067-101/20141212-pub/",
       "edition": "2014",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
       "rules": [
+        "ST2067-101:2014:7.1/PixelDecoderTypeElementMissing",
+        "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement",
+        "ST2067-101:2014:7.1/PixelDecoderTypeValueInvalid",
+        "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedAttribute",
+        "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceElementMissing",
+        "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
         "ST2067-101:2014:7.1/PixelDecoderStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A Pixel Decoder Macro has the type PixelDecoderType of Table 2",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:pixel_decoder_needs_a_handle"
+        "crates/imferno-core/tests/opl_macro_schemas.rs:a_bad_macro_name_is_a_rule_of_the_macro_type",
+        "crates/imferno-core/tests/opl_validation.rs:pixel_decoder_needs_a_handle",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -39654,16 +39664,27 @@
       "edition": "2014",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
       "rules": [
+        "ST2067-101:2014:8.1/PixelEncoderTypeElementMissing",
+        "ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedElement",
+        "ST2067-101:2014:8.1/PixelEncoderTypeValueInvalid",
+        "ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedAttribute",
+        "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceElementMissing",
+        "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing",
+        "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute",
         "ST2067-101:2014:8.1/PixelEncoderStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A Pixel Encoder Macro has the type PixelEncoderType of Table 3",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "8.1.1.1",
@@ -39780,10 +39801,24 @@
       "clause": "9.1",
       "document": "https://pub.smpte.org/doc/st2067-101/20141212-pub/",
       "edition": "2014",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
+      "reason": "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType",
       "rules": [
+        "ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing",
+        "ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement",
+        "ST2067-101:2014:9.1/ImageCropMacroTypeValueInvalid",
+        "ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedAttribute",
+        "ST2067-101:2014:9.1/ImageCropInputImageSequenceElementMissing",
+        "ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid",
+        "ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:9.1/ImageCropOutputImageSequenceElementMissing",
+        "ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedElement",
+        "ST2067-101:2014:9.1/RectanglePaddingTypeValueInvalid",
+        "ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedAttribute",
         "ST2067-101:2014:9.1/ImageCropStructure"
       ],
       "spec": "ST 2067-101",
@@ -39792,7 +39827,8 @@
       "summary": "An Image Crop Macro has the type ImageCropMacroType of Table 4",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:crop_structure_values_are_checked"
+        "crates/imferno-core/tests/opl_validation.rs:crop_structure_values_are_checked",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -39989,10 +40025,23 @@
       "clause": "10.1",
       "document": "https://pub.smpte.org/doc/st2067-101/20141212-pub/",
       "edition": "2014",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked, and the Algorithm when it is Lanczos; the order of the elements, elements the Table does not allow, and algorithms of other specifications are not",
+      "reason": "the Algorithm is checked when it is Lanczos; one of another specification is not",
       "rules": [
+        "ST2067-101:2014:10.1/ImageScaleMacroTypeElementMissing",
+        "ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedElement",
+        "ST2067-101:2014:10.1/ImageScaleMacroTypeValueInvalid",
+        "ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedAttribute",
+        "ST2067-101:2014:10.1/ImageScaleInputImageSequenceElementMissing",
+        "ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceElementMissing",
+        "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedElement",
+        "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid",
+        "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedElement",
+        "ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedAttribute",
         "ST2067-101:2014:10.1/ImageScaleStructure"
       ],
       "spec": "ST 2067-101",
@@ -40001,7 +40050,9 @@
       "summary": "An Image Scale Macro has the type ImageScaleMacroType of Table 6",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive"
+        "crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:a_broken_opl_macro_is_a_rule_of_its_standard"
       ]
     },
     {
@@ -40113,19 +40164,22 @@
       "clause": "A",
       "document": "https://pub.smpte.org/doc/st2067-101/20141212-pub/",
       "edition": "2014",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "parameterA is checked to be a positive integer; attributes and children the type does not allow are not reported",
       "rules": [
+        "ST2067-101:2014:A/LanczosTypeUnexpectedElement",
+        "ST2067-101:2014:A/LanczosTypeValueInvalid",
+        "ST2067-101:2014:A/LanczosTypeUnexpectedAttribute",
         "ST2067-101:2014:10.1/ImageScaleStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "LanczosType is as Table A.1 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive"
+        "crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -40251,16 +40305,27 @@
       "edition": "2018",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
       "rules": [
+        "ST2067-101:2018:7.1/PixelDecoderTypeElementMissing",
+        "ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedElement",
+        "ST2067-101:2018:7.1/PixelDecoderTypeValueInvalid",
+        "ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedAttribute",
+        "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceElementMissing",
+        "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedElement",
+        "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
         "ST2067-101:2018:7.1/PixelDecoderStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A Pixel Decoder Macro has the type PixelDecoderType of Table 2",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/opl_validation.rs:pixel_decoder_needs_a_handle",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "7.1.1.1",
@@ -40360,16 +40425,27 @@
       "edition": "2018",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
       "rules": [
+        "ST2067-101:2018:8.1/PixelEncoderTypeElementMissing",
+        "ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedElement",
+        "ST2067-101:2018:8.1/PixelEncoderTypeValueInvalid",
+        "ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedAttribute",
+        "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceElementMissing",
+        "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+        "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceElementMissing",
+        "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedElement",
+        "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute",
         "ST2067-101:2018:8.1/PixelEncoderStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A Pixel Encoder Macro has the type PixelEncoderType of Table 3",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "8.1.1.1",
@@ -40486,8 +40562,22 @@
       "edition": "2018",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not",
+      "reason": "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType",
       "rules": [
+        "ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing",
+        "ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement",
+        "ST2067-101:2018:9.1/ImageCropMacroTypeValueInvalid",
+        "ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedAttribute",
+        "ST2067-101:2018:9.1/ImageCropInputImageSequenceElementMissing",
+        "ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedElement",
+        "ST2067-101:2018:9.1/ImageCropInputImageSequenceValueInvalid",
+        "ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2018:9.1/ImageCropOutputImageSequenceElementMissing",
+        "ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedElement",
+        "ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedAttribute",
+        "ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedElement",
+        "ST2067-101:2018:9.1/RectanglePaddingTypeValueInvalid",
+        "ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedAttribute",
         "ST2067-101:2018:9.1/ImageCropStructure"
       ],
       "spec": "ST 2067-101",
@@ -40495,7 +40585,9 @@
       "strength": "shall",
       "summary": "An Image Crop Macro has the type ImageCropMacroType of Table 4",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "9.2.1.1",
@@ -40690,10 +40782,23 @@
       "clause": "10.1",
       "document": "https://pub.smpte.org/doc/st2067-101/20180222-pub/",
       "edition": "2018",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements and their values are checked, and the Algorithm when it is Lanczos; the order of the elements, elements the Table does not allow, and algorithms of other specifications are not",
+      "reason": "the Algorithm is checked when it is Lanczos; one of another specification is not",
       "rules": [
+        "ST2067-101:2018:10.1/ImageScaleMacroTypeElementMissing",
+        "ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedElement",
+        "ST2067-101:2018:10.1/ImageScaleMacroTypeValueInvalid",
+        "ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedAttribute",
+        "ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedElement",
+        "ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedAttribute",
+        "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceElementMissing",
+        "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedAttribute",
+        "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceElementMissing",
+        "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedElement",
+        "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceValueInvalid",
+        "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute",
         "ST2067-101:2018:10.1/ImageScaleStructure"
       ],
       "spec": "ST 2067-101",
@@ -40702,7 +40807,8 @@
       "summary": "An Image Scale Macro has the type ImageScaleMacroType of Table 6",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names"
+        "crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -40814,19 +40920,22 @@
       "clause": "A",
       "document": "https://pub.smpte.org/doc/st2067-101/20180222-pub/",
       "edition": "2018",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "parameterA is checked to be a positive integer; attributes and children the type does not allow are not reported",
       "rules": [
+        "ST2067-101:2018:A/LanczosTypeUnexpectedElement",
+        "ST2067-101:2018:A/LanczosTypeValueInvalid",
+        "ST2067-101:2018:A/LanczosTypeUnexpectedAttribute",
         "ST2067-101:2018:10.1/ImageScaleStructure"
       ],
       "spec": "ST 2067-101",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "LanczosType is as Table A.1 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names"
+        "crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -43504,19 +43613,36 @@
       "clause": "6.2",
       "document": "https://pub.smpte.org/doc/st2067-103/20141212-pub/",
       "edition": "2014",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements, the lists holding at least one entry and the Gain values are checked; the order of the elements, and elements the Tables do not allow, are not",
       "rules": [
+        "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeElementMissing",
+        "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedElement",
+        "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeValueInvalid",
+        "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute",
+        "ST2067-103:2014:6.2/OutputEntityListElementMissing",
+        "ST2067-103:2014:6.2/OutputEntityListUnexpectedElement",
+        "ST2067-103:2014:6.2/OutputEntityListUnexpectedAttribute",
+        "ST2067-103:2014:6.2/OutputAudioChannelTypeElementMissing",
+        "ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedElement",
+        "ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedAttribute",
+        "ST2067-103:2014:6.2/InputEntityListElementMissing",
+        "ST2067-103:2014:6.2/InputEntityListUnexpectedElement",
+        "ST2067-103:2014:6.2/InputEntityListUnexpectedAttribute",
+        "ST2067-103:2014:6.2/InputEntityTypeElementMissing",
+        "ST2067-103:2014:6.2/InputEntityTypeUnexpectedElement",
+        "ST2067-103:2014:6.2/InputEntityTypeValueInvalid",
+        "ST2067-103:2014:6.2/InputEntityTypeUnexpectedAttribute",
         "ST2067-103:2014:6.2/AudioRoutingStructure"
       ],
       "spec": "ST 2067-103",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An Audio Routing and Mixing Macro has the type AudioRoutingMixingMacroType of Table 2",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/opl_validation.rs:output_channel_handles_must_be_relative_paths"
+        "crates/imferno-core/tests/opl_validation.rs:output_channel_handles_must_be_relative_paths",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -43822,20 +43948,37 @@
       "clause": "6.2",
       "document": "https://pub.smpte.org/doc/st2067-103/20201109-pub/",
       "edition": "2021",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the required elements, the lists holding at least one entry and the Gain values are checked; the order of the elements, and elements the Tables do not allow, are not",
       "rules": [
+        "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeElementMissing",
+        "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedElement",
+        "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeValueInvalid",
+        "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute",
+        "ST2067-103:2021:6.2/OutputEntityListElementMissing",
+        "ST2067-103:2021:6.2/OutputEntityListUnexpectedElement",
+        "ST2067-103:2021:6.2/OutputEntityListUnexpectedAttribute",
+        "ST2067-103:2021:6.2/OutputAudioChannelTypeElementMissing",
+        "ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedElement",
+        "ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedAttribute",
+        "ST2067-103:2021:6.2/InputEntityListElementMissing",
+        "ST2067-103:2021:6.2/InputEntityListUnexpectedElement",
+        "ST2067-103:2021:6.2/InputEntityListUnexpectedAttribute",
+        "ST2067-103:2021:6.2/InputEntityTypeElementMissing",
+        "ST2067-103:2021:6.2/InputEntityTypeUnexpectedElement",
+        "ST2067-103:2021:6.2/InputEntityTypeValueInvalid",
+        "ST2067-103:2021:6.2/InputEntityTypeUnexpectedAttribute",
         "ST2067-103:2021:6.2/AudioRoutingStructure"
       ],
       "spec": "ST 2067-103",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An Audio Routing and Mixing Macro has the type AudioRoutingMixingMacroType of Table 2",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/tests/opl_validation.rs:gain_must_be_within_its_type",
-        "crates/imferno-core/tests/opl_validation.rs:output_channel_handles_must_be_relative_paths"
+        "crates/imferno-core/tests/opl_validation.rs:output_channel_handles_must_be_relative_paths",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -110762,6 +110905,400 @@
       ]
     },
     {
+      "id": "ST2067-101/PixelDecoderTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/opl_macro_schemas.rs:a_bad_macro_name_is_a_rule_of_the_macro_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderInputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderInputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderInputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderInputReferenceImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderOutputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderOutputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/PixelEncoderOutputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropMacroTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropMacroTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropMacroTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropMacroTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropInputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropInputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropInputImageSequenceValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropInputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropOutputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropOutputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageCropOutputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/RectanglePaddingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/RectanglePaddingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/RectanglePaddingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleMacroTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleMacroTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleMacroTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleMacroTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputImageSequenceValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:a_broken_opl_macro_is_a_rule_of_its_standard"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ScalingAlgorithmTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ScalingAlgorithmTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/LanczosTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/LanczosTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/LanczosTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputReferenceImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputReferenceImageSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputReferenceImageSequenceValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-102/PixelValueOutOfRange",
       "negativeTests": [],
       "tests": [
@@ -110779,6 +111316,1058 @@
         "crates/imferno-core/tests/opl_validation.rs:a_color_encoding_in_the_2017_namespace_assumes_2022_and_says_so",
         "crates/imferno-core/tests/opl_validation.rs:a_fill_in_a_2018_crop_is_checked_against_2022",
         "crates/imferno-core/tests/opl_validation.rs:the_10_bit_xvycc_scheme_is_deprecated_in_2022_too"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/opl_macro_schemas.rs:fill_color_types_take_the_edition_of_their_crop",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCrCb8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/opl_macro_schemas.rs:fill_color_types_take_the_edition_of_their_crop",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -110802,6 +112391,125 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/tests/opl_validation.rs:duplicate_input_entities_are_errors"
+      ]
+    },
+    {
+      "id": "ST2067-103/AudioRoutingMixingMacroTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/AudioRoutingMixingMacroTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/AudioRoutingMixingMacroTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/AudioRoutingMixingMacroTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputEntityListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputEntityListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputEntityListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputAudioChannelTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputAudioChannelTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/OutputAudioChannelTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-103/InputEntityTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -111355,7 +113063,7 @@
       "id": "XSD/NotValidated",
       "negativeTests": [
         "crates/imferno-core/src/xsd/mod.rs:known_namespace_cpl_does_not_emit_not_validated",
-        "crates/imferno-core/tests/xsd_package.rs:opl_macros_of_unvendored_namespaces_are_not_validated_not_failed",
+        "crates/imferno-core/tests/xsd_package.rs:opl_macros_of_unknown_namespaces_are_not_validated_not_failed",
         "crates/imferno-core/tests/xsd_runtime.rs:unknown_namespace_xsi_type_inside_a_sequence_is_not_validated"
       ],
       "tests": [

@@ -1339,10 +1339,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 6385 requirement rows, for 52 editions of 28 standards.
-- 1304 requirements are checked by rules. For 1170 of them, each of
+- 1312 requirements are checked by rules. For 1176 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 1118 of the 1167 rules have such a test. The rest are listed in
+- 1341 of the 1390 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1356,7 +1356,7 @@ The matrix itself: [traceability.json](../traceability.json) and
 The XML documents of a package are checked against the XML schema of their
 standard and edition, where imferno has it. Schema findings have their own `XSD` codes, listed under
 [imferno checks](/imferno/beta/reference/requirements/imferno-checks.md). imferno carries
-20 schema files in `crates/imferno-core/specs`; a weekly job
+37 schema files in `crates/imferno-core/specs`; a weekly job
 compares them with the published copies.
 
 The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CPL-2016`, `CPL-2020`, `DCI-PKL-2007`, `OPL-2014`, `PKL-2016`, `SCM-2018`.
@@ -1456,8 +1456,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 887 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 790 of the 1167
-checks have such a sample package (867 of the 2470 rule codes,
+rule, with its severity, and nothing else. 790 of the 1390
+checks have such a sample package (867 of the 2845 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1489,9 +1489,9 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in](/imferno/beta/reference/requirements/st2067-203#rules) | 45 | 37 |
 | [SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in](/imferno/beta/reference/requirements/st2067-204#rules) | 24 | 14 |
 | [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 34 | 8 |
-| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
-| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
-| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
+| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 110 | 6 |
+| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 247 | 2 |
+| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 40 | 3 |
 | [W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions](/imferno/beta/reference/requirements/w3c-imsc1#rules) | 100 | 100 |
 
 
@@ -1591,7 +1591,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2470 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2845 rule codes, one per
 rule and edition; 1951 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
@@ -1919,13 +1919,13 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 32 + 10 partly / 54 | 6 + 1 partly / 8 | 2 |
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 17 + 3 partly / 39 | 0 / 6 | 2 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
-| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 3 + 6 partly / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 3 + 6 partly / 9 | — | 10 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 + 2 partly / 2 | — | 4 |
 | [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 + 4 partly / 4 | — | 28 |
 | [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 + 4 partly / 4 | 2 / 2 | 49 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 + 5 partly / 9 | — | 1 |
-| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 + 5 partly / 9 | — | 1 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 4 + 4 partly / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 4 + 4 partly / 9 | — | 1 |
 | Packaging from D-Cinema |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 + 2 partly / 21 | 1 / 1 | 0 |
@@ -4759,6 +4759,104 @@ severity is the default of that edition.
 | [`ST2067-101:2018:8.1.2.2/ColorEncodingUnknown`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1.2.2/ColorEncodingUnknown) | error |  |
 | [`ST2067-101:2014:9.2.4.3/FillColorUnknown`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.2.4.3/FillColorUnknown) | error |  |
 | [`ST2067-101:2018:9.2.4.3/FillColorUnknown`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.2.4.3/FillColorUnknown) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderTypeElementMissing) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderTypeElementMissing) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderInputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderInputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderInputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderInputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderTypeElementMissing) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderTypeElementMissing) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropMacroTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropMacroTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropInputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropInputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropInputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropInputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropInputImageSequenceValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropInputImageSequenceValueInvalid) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropOutputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropOutputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropOutputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropOutputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:9.1/RectanglePaddingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/RectanglePaddingTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:9.1/RectanglePaddingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/RectanglePaddingTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleMacroTypeElementMissing) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleMacroTypeElementMissing) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleMacroTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleMacroTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleInputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleInputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleOutputImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleOutputImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid) | error |  |
+| [`ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2014:A/LanczosTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:A/LanczosTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2018:A/LanczosTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:A/LanczosTypeUnexpectedElement) | error |  |
+| [`ST2067-101:2014:A/LanczosTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:A/LanczosTypeValueInvalid) | error |  |
+| [`ST2067-101:2018:A/LanczosTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:A/LanczosTypeValueInvalid) | error |  |
+| [`ST2067-101:2014:A/LanczosTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2014:A/LanczosTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:A/LanczosTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:A/LanczosTypeUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedAttribute) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceElementMissing`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceElementMissing) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedElement`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedElement) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceValueInvalid`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceValueInvalid) | error |  |
+| [`ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute) | error |  |
 
 
 
@@ -4770,6 +4868,249 @@ severity is the default of that edition.
 | [`ST2067-102:2017:4.2/PixelValueOutOfRange`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.2/PixelValueOutOfRange) | error |  |
 | [`ST2067-102:2022:4.2/PixelValueOutOfRange`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.2/PixelValueOutOfRange) | error |  |
 | [`ST2067-102:2022:10/DeprecatedColorScheme`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:10/DeprecatedColorScheme) | warning |  |
+| [`ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid) | error |  |
+| [`ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute) | error |  |
 
 
 
@@ -4783,6 +5124,40 @@ severity is the default of that edition.
 | [`ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle) | error |  |
 | [`ST2067-103:2014:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.3.3/DuplicateInputEntityHandle) | error |  |
 | [`ST2067-103:2021:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.3.3/DuplicateInputEntityHandle) | error |  |
+| [`ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeElementMissing) | error |  |
+| [`ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeElementMissing) | error |  |
+| [`ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeValueInvalid) | error |  |
+| [`ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeValueInvalid) | error |  |
+| [`ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute) | error |  |
+| [`ST2067-103:2014:6.2/OutputEntityListElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputEntityListElementMissing) | error |  |
+| [`ST2067-103:2021:6.2/OutputEntityListElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputEntityListElementMissing) | error |  |
+| [`ST2067-103:2014:6.2/OutputEntityListUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputEntityListUnexpectedElement) | error |  |
+| [`ST2067-103:2021:6.2/OutputEntityListUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputEntityListUnexpectedElement) | error |  |
+| [`ST2067-103:2014:6.2/OutputEntityListUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputEntityListUnexpectedAttribute) | error |  |
+| [`ST2067-103:2021:6.2/OutputEntityListUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputEntityListUnexpectedAttribute) | error |  |
+| [`ST2067-103:2014:6.2/OutputAudioChannelTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputAudioChannelTypeElementMissing) | error |  |
+| [`ST2067-103:2021:6.2/OutputAudioChannelTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputAudioChannelTypeElementMissing) | error |  |
+| [`ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedAttribute) | error |  |
+| [`ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedAttribute) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityListElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityListElementMissing) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityListElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityListElementMissing) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityListUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityListUnexpectedElement) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityListUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityListUnexpectedElement) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityListUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityListUnexpectedAttribute) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityListUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityListUnexpectedAttribute) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityTypeElementMissing) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityTypeElementMissing`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityTypeElementMissing) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityTypeUnexpectedElement) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityTypeValueInvalid) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityTypeValueInvalid) | error |  |
+| [`ST2067-103:2014:6.2/InputEntityTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.2/InputEntityTypeUnexpectedAttribute) | error |  |
+| [`ST2067-103:2021:6.2/InputEntityTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2/InputEntityTypeUnexpectedAttribute) | error |  |
 
 
 
@@ -6439,8 +6814,8 @@ url: /imferno/beta/reference/requirements/st2067-101.md
 
 Interoperable Master Format — Output Profile List — Common Image Definitions and Macros.
 
-- [2014](#2014): 0 of 9 checkable covered · 10 not machine-checkable
-- [2018](#2018): 0 of 9 checkable covered · 10 not machine-checkable
+- [2014](#2014): 3 of 9 checkable covered · 10 not machine-checkable
+- [2018](#2018): 3 of 9 checkable covered · 10 not machine-checkable
 
 
 
@@ -6464,14 +6839,14 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
+Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 10 not machine-checkable.
 Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
-Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2018 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20180222-pub/).
+Tests: 2 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2018 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20180222-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
 | 7.1 #1
-shall |  | Not covered | Tests: [None](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 7.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 7.1.1.2 #1
@@ -6479,7 +6854,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 7.1.2 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 8.1 #1
-shall |  | Not covered | Tests: [None](#tests-per-rule) |
+shall |  | Covered | Tests: [1 test, not for every rule](#tests-per-rule) |
 | 8.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 8.1.1.2 #1
@@ -6489,7 +6864,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 8.1.2.2 #1
 shall |  | Not machine-checkable (n/m*) | Tests: [None](#tests-per-rule) |
 | 9.1 #1
-shall |  | Not covered | Tests: [None](#tests-per-rule) |
+shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
 | 9.2.1.1 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 9.2.1.2 #1
@@ -6499,7 +6874,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 9.2.4.3 #1
 shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
 | 10.1 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 10.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 10.1.1.2 #1
@@ -6507,7 +6882,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 10.1.2.1 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | A #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 
 
 
@@ -6519,14 +6894,14 @@ Not listed: 28 sentences that define a term or a value, or that are requirements
 
 
 
-Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
+Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 10 not machine-checkable.
 Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
-Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20141212-pub/).
+Tests: 2 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20141212-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
 | 7.1 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 7.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 7.1.1.2 #1
@@ -6534,7 +6909,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 7.1.2 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 8.1 #1
-shall |  | Not covered | Tests: [None](#tests-per-rule) |
+shall |  | Covered | Tests: [1 test, not for every rule](#tests-per-rule) |
 | 8.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 8.1.1.2 #1
@@ -6544,7 +6919,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 8.1.2.2 #1
 shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
 | 9.1 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 9.2.1.1 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 9.2.1.2 #1
@@ -6554,7 +6929,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 9.2.4.3 #1
 shall |  | Not machine-checkable (n/m*) | Tests: [2 tests](#tests-per-rule) |
 | 10.1 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 10.1.1.1 #1
 shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 10.1.1.2 #1
@@ -6562,7 +6937,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 10.1.2.1 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | A #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 
 
 
@@ -6586,7 +6961,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 6 of 12 rules have a test package (counted per edition).
+Test packages: 6 of 110 rules have a test package (counted per edition).
 
 ### [#](#2018-rules)2018 rules
 
@@ -6598,6 +6973,55 @@ Test packages: 6 of 12 rules have a test package (counted per edition).
 | `ST2067-101:2018:10.1/ImageScaleStructure` ✓ | error | Interpretation: |  | — |
 | `ST2067-101:2018:8.1.2.2/ColorEncodingUnknown` ✓ | error | Interpretation: |  | — |
 | `ST2067-101:2018:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderInputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropInputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropInputImageSequenceValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropOutputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:9.1/RectanglePaddingTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:A/LanczosTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:A/LanczosTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:A/LanczosTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceValueInvalid` | error |  |  | — |
+| `ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
 
 ### [#](#2014-rules)2014 rules
 
@@ -6609,6 +7033,55 @@ Test packages: 6 of 12 rules have a test package (counted per edition).
 | `ST2067-101:2014:10.1/ImageScaleStructure` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/image-scale-structure`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/image-scale-structure.toml) |
 | `ST2067-101:2014:8.1.2.2/ColorEncodingUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/color-encoding-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/color-encoding-unknown.toml) |
 | `ST2067-101:2014:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/fill-color-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/fill-color-unknown.toml) |
+| `ST2067-101:2014:7.1/PixelDecoderTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderInputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropInputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropOutputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:9.1/RectanglePaddingTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleInputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleOutputImageSequenceElementMissing` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-101:2014:A/LanczosTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-101:2014:A/LanczosTypeValueInvalid` | error |  |  | — |
+| `ST2067-101:2014:A/LanczosTypeUnexpectedAttribute` | error |  |  | — |
 
 
 
@@ -6641,22 +7114,246 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/tests/opl_validation.rs:a_2022_only_scheme_in_a_2014_crop_is_rejected`
 `crates/imferno-core/tests/opl_validation.rs:fill_color_needs_a_scheme_type`
 
+[`ST2067-101/ImageCropInputImageSequenceElementMissing`](#ST2067-101/ImageCropInputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropInputImageSequenceUnexpectedAttribute`](#ST2067-101/ImageCropInputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropInputImageSequenceUnexpectedElement`](#ST2067-101/ImageCropInputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropInputImageSequenceValueInvalid`](#ST2067-101/ImageCropInputImageSequenceValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropMacroTypeElementMissing`](#ST2067-101/ImageCropMacroTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropMacroTypeUnexpectedAttribute`](#ST2067-101/ImageCropMacroTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropMacroTypeUnexpectedElement`](#ST2067-101/ImageCropMacroTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropMacroTypeValueInvalid`](#ST2067-101/ImageCropMacroTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropOutputImageSequenceElementMissing`](#ST2067-101/ImageCropOutputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropOutputImageSequenceUnexpectedAttribute`](#ST2067-101/ImageCropOutputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageCropOutputImageSequenceUnexpectedElement`](#ST2067-101/ImageCropOutputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
 [`ST2067-101/ImageCropStructure`](#ST2067-101/ImageCropStructure): 1 test
 
 `crates/imferno-core/tests/opl_validation.rs:crop_structure_values_are_checked`
+
+[`ST2067-101/ImageScaleInputImageSequenceElementMissing`](#ST2067-101/ImageScaleInputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleInputImageSequenceUnexpectedAttribute`](#ST2067-101/ImageScaleInputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleInputImageSequenceUnexpectedElement`](#ST2067-101/ImageScaleInputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleInputReferenceImageSequenceElementMissing`](#ST2067-101/ImageScaleInputReferenceImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedAttribute`](#ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedElement`](#ST2067-101/ImageScaleInputReferenceImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleMacroTypeElementMissing`](#ST2067-101/ImageScaleMacroTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleMacroTypeUnexpectedAttribute`](#ST2067-101/ImageScaleMacroTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleMacroTypeUnexpectedElement`](#ST2067-101/ImageScaleMacroTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleMacroTypeValueInvalid`](#ST2067-101/ImageScaleMacroTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputImageSequenceElementMissing`](#ST2067-101/ImageScaleOutputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputImageSequenceUnexpectedAttribute`](#ST2067-101/ImageScaleOutputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputImageSequenceUnexpectedElement`](#ST2067-101/ImageScaleOutputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputImageSequenceValueInvalid`](#ST2067-101/ImageScaleOutputImageSequenceValueInvalid): 2 tests
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+`crates/imferno-core/tests/xsd_package.rs:a_broken_opl_macro_is_a_rule_of_its_standard`
+
+[`ST2067-101/ImageScaleOutputReferenceImageSequenceElementMissing`](#ST2067-101/ImageScaleOutputReferenceImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute`](#ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedElement`](#ST2067-101/ImageScaleOutputReferenceImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ImageScaleOutputReferenceImageSequenceValueInvalid`](#ST2067-101/ImageScaleOutputReferenceImageSequenceValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
 
 [`ST2067-101/ImageScaleStructure`](#ST2067-101/ImageScaleStructure): 2 tests
 
 `crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names`
 `crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive`
 
+[`ST2067-101/LanczosTypeUnexpectedAttribute`](#ST2067-101/LanczosTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/LanczosTypeUnexpectedElement`](#ST2067-101/LanczosTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/LanczosTypeValueInvalid`](#ST2067-101/LanczosTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderInputImageSequenceElementMissing`](#ST2067-101/PixelDecoderInputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderInputImageSequenceUnexpectedAttribute`](#ST2067-101/PixelDecoderInputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderInputImageSequenceUnexpectedElement`](#ST2067-101/PixelDecoderInputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute`](#ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedElement`](#ST2067-101/PixelDecoderOutputReferenceImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
 [`ST2067-101/PixelDecoderStructure`](#ST2067-101/PixelDecoderStructure): 1 test
 
 `crates/imferno-core/tests/opl_validation.rs:pixel_decoder_needs_a_handle`
 
+[`ST2067-101/PixelDecoderTypeElementMissing`](#ST2067-101/PixelDecoderTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderTypeUnexpectedAttribute`](#ST2067-101/PixelDecoderTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderTypeUnexpectedElement`](#ST2067-101/PixelDecoderTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelDecoderTypeValueInvalid`](#ST2067-101/PixelDecoderTypeValueInvalid): 2 tests
+
+`crates/imferno-core/tests/opl_macro_schemas.rs:a_bad_macro_name_is_a_rule_of_the_macro_type`
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderInputReferenceImageSequenceElementMissing`](#ST2067-101/PixelEncoderInputReferenceImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute`](#ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedElement`](#ST2067-101/PixelEncoderInputReferenceImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderOutputImageSequenceElementMissing`](#ST2067-101/PixelEncoderOutputImageSequenceElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderOutputImageSequenceUnexpectedAttribute`](#ST2067-101/PixelEncoderOutputImageSequenceUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderOutputImageSequenceUnexpectedElement`](#ST2067-101/PixelEncoderOutputImageSequenceUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
 [`ST2067-101/PixelEncoderStructure`](#ST2067-101/PixelEncoderStructure): no test
 
+[`ST2067-101/PixelEncoderTypeElementMissing`](#ST2067-101/PixelEncoderTypeElementMissing): 1 test
 
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderTypeUnexpectedAttribute`](#ST2067-101/PixelEncoderTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderTypeUnexpectedElement`](#ST2067-101/PixelEncoderTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/PixelEncoderTypeValueInvalid`](#ST2067-101/PixelEncoderTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/RectanglePaddingTypeUnexpectedAttribute`](#ST2067-101/RectanglePaddingTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/RectanglePaddingTypeUnexpectedElement`](#ST2067-101/RectanglePaddingTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/RectanglePaddingTypeValueInvalid`](#ST2067-101/RectanglePaddingTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ScalingAlgorithmTypeUnexpectedAttribute`](#ST2067-101/ScalingAlgorithmTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-101/ScalingAlgorithmTypeUnexpectedElement`](#ST2067-101/ScalingAlgorithmTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
 
 
 ---
@@ -6930,6 +7627,164 @@ Not listed: 9 sentences that define a term or a value, or that are requirements 
 
 
 
+## Rules without a requirement
+
+These rules check something the standard states without a "shall" in some
+edition, so no requirement of that edition names them.
+
+| Rule | Why |
+| --- | --- |
+| [`ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709RGB8ColorEncodingTypeValueInvalid`](#ST2067-102/REC709RGB8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709RGB8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709RGB10ColorEncodingTypeValueInvalid`](#ST2067-102/REC709RGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709RGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709FullRGB10ColorEncodingTypeValueInvalid`](#ST2067-102/REC709FullRGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709YCrCb8ColorEncodingTypeValueInvalid`](#ST2067-102/REC709YCrCb8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709YCbCr8ColorEncodingTypeValueInvalid`](#ST2067-102/REC709YCbCr8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709YCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/REC709YCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement`](#ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/xvYCCYCbCr8ColorEncodingTypeValueInvalid`](#ST2067-102/xvYCCYCbCr8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/xvYCCYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/xvYCCYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020YCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020YCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020YCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020YCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020RGB10ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020RGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020RGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020RGB12ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020RGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020RGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020FullRGB10ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020FullRGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020FullRGB12ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020FullRGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6RGB10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6RGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6FullRGB10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6FullRGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6RGB12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6RGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6FullRGB12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6FullRGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6RGB16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6RGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR6FullRGB16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR6FullRGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7YCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7YCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7YCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7YCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7YCbCr16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7YCbCr16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7RGB10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7RGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7FullRGB10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7FullRGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7RGB12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7RGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7FullRGB12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7FullRGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7RGB16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7RGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7FullRGB16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7FullRGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709YCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/REC709YCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709RGB12ColorEncodingTypeValueInvalid`](#ST2067-102/REC709RGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709RGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709FullRGB12ColorEncodingTypeValueInvalid`](#ST2067-102/REC709FullRGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709YCbCr16ColorEncodingTypeValueInvalid`](#ST2067-102/REC709YCbCr16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709RGB16ColorEncodingTypeValueInvalid`](#ST2067-102/REC709RGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709RGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709FullRGB16ColorEncodingTypeValueInvalid`](#ST2067-102/REC709FullRGB16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid`](#ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid`](#ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement`](#ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid`](#ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement`](#ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid`](#ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid) |  |
+| [`ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute`](#ST2067-102/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute) |  |
+
 
 
 ## Rules
@@ -6944,7 +7799,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 2 of 4 rules have a test package (counted per edition).
+Test packages: 2 of 247 rules have a test package (counted per edition).
 
 ### [#](#2022-rules)2022 rules
 
@@ -6952,18 +7807,261 @@ Test packages: 2 of 4 rules have a test package (counted per edition).
 | --- | --- | --- | --- | --- |
 | `ST2067-102:2022:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | — |
 | `ST2067-102:2022:10/DeprecatedColorScheme` ✓ | warning |  |  | [`mutations/st2067-102-2022/deprecated-color-scheme`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2022/deprecated-color-scheme.toml) |
+| `ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
 
 ### [#](#2017-rules)2017 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
 | `ST2067-102:2017:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | — |
+| `ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
 
 ### [#](#2014-rules)2014 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
 | `ST2067-102:2014:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | [`mutations/st2067-102-2014/pixel-value-out-of-range`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2014/pixel-value-out-of-range.toml) |
+| `ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeValueInvalid` | error |  |  | — |
+| `ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute` | error |  |  | — |
 
 
 
@@ -6995,8 +8093,8 @@ url: /imferno/beta/reference/requirements/st2067-103.md
 
 Interoperable Master Format — Output Profile List — Common Audio Definition and Macros.
 
-- [2014](#2014): 3 of 9 checkable covered · 1 not machine-checkable
-- [2021](#2021): 3 of 9 checkable covered · 1 not machine-checkable
+- [2014](#2014): 4 of 9 checkable covered · 1 not machine-checkable
+- [2021](#2021): 4 of 9 checkable covered · 1 not machine-checkable
 
 
 
@@ -7020,9 +8118,9 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
+Shall and shall not: 4 of 9 checkable requirements covered (4 by rules, 0 by the schema), 5 not covered, 1 not machine-checkable.
 Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
-Tests: 3 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2021 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20201109-pub/).
+Tests: 4 of 4 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2021 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20201109-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -7033,7 +8131,7 @@ shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | 5 #3
 shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | 6.2 #1
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 6.2.1 #1
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.3.1 #1
@@ -7057,9 +8155,9 @@ Not listed: 9 sentences that define a term or a value, or that are requirements 
 
 
 
-Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
+Shall and shall not: 4 of 9 checkable requirements covered (4 by rules, 0 by the schema), 5 not covered, 1 not machine-checkable.
 Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
-Tests: 3 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20141212-pub/).
+Tests: 4 of 4 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20141212-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -7070,7 +8168,7 @@ shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | 5 #3
 shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | 6.2 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 6.2.1 #1
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.3.1 #1
@@ -7106,7 +8204,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 3 of 6 rules have a test package (counted per edition).
+Test packages: 3 of 40 rules have a test package (counted per edition).
 
 ### [#](#2021-rules)2021 rules
 
@@ -7115,6 +8213,23 @@ Test packages: 3 of 6 rules have a test package (counted per edition).
 | `ST2067-103:2021:6.2/AudioRoutingStructure` ✓ | error | Interpretation: |  | [`mutations/st2067-103-2021/audio-routing-structure`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/audio-routing-structure.toml) |
 | `ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle` ✓ | error |  |  | [`mutations/st2067-103-2021/duplicate-output-channel-handle`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/duplicate-output-channel-handle.toml) |
 | `ST2067-103:2021:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | [`mutations/st2067-103-2021/duplicate-input-entity-handle`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/duplicate-input-entity-handle.toml) |
+| `ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputEntityListElementMissing` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputEntityListUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputEntityListUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputAudioChannelTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityListElementMissing` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityListUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityListUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityTypeValueInvalid` | error |  |  | — |
+| `ST2067-103:2021:6.2/InputEntityTypeUnexpectedAttribute` | error |  |  | — |
 
 ### [#](#2014-rules)2014 rules
 
@@ -7123,6 +8238,23 @@ Test packages: 3 of 6 rules have a test package (counted per edition).
 | `ST2067-103:2014:6.2/AudioRoutingStructure` ✓ | error | Interpretation: |  | — |
 | `ST2067-103:2014:6.2.1/DuplicateOutputChannelHandle` ✓ | error |  |  | — |
 | `ST2067-103:2014:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | — |
+| `ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeValueInvalid` | error |  |  | — |
+| `ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputEntityListElementMissing` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputEntityListUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputEntityListUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputAudioChannelTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityListElementMissing` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityListUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityListUnexpectedAttribute` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityTypeElementMissing` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityTypeValueInvalid` | error |  |  | — |
+| `ST2067-103:2014:6.2/InputEntityTypeUnexpectedAttribute` | error |  |  | — |
 
 
 
@@ -7145,6 +8277,22 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/tests/opl_validation.rs:handles_that_name_nothing_are_errors`
 `crates/imferno-core/tests/opl_validation.rs:mca_handles_into_a_missing_track_are_errors`
 
+[`ST2067-103/AudioRoutingMixingMacroTypeElementMissing`](#ST2067-103/AudioRoutingMixingMacroTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/AudioRoutingMixingMacroTypeUnexpectedAttribute`](#ST2067-103/AudioRoutingMixingMacroTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/AudioRoutingMixingMacroTypeUnexpectedElement`](#ST2067-103/AudioRoutingMixingMacroTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/AudioRoutingMixingMacroTypeValueInvalid`](#ST2067-103/AudioRoutingMixingMacroTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
 [`ST2067-103/AudioRoutingStructure`](#ST2067-103/AudioRoutingStructure): 2 tests
 
 `crates/imferno-core/tests/opl_validation.rs:gain_must_be_within_its_type`
@@ -7158,6 +8306,58 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/tests/opl_validation.rs:duplicate_output_channel_handles_are_errors`
 `crates/imferno-core/tests/opl_validation.rs:the_2014_dictionary_keyword_selects_the_2014_edition`
+
+[`ST2067-103/InputEntityListElementMissing`](#ST2067-103/InputEntityListElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityListUnexpectedAttribute`](#ST2067-103/InputEntityListUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityListUnexpectedElement`](#ST2067-103/InputEntityListUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityTypeElementMissing`](#ST2067-103/InputEntityTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityTypeUnexpectedAttribute`](#ST2067-103/InputEntityTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityTypeUnexpectedElement`](#ST2067-103/InputEntityTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/InputEntityTypeValueInvalid`](#ST2067-103/InputEntityTypeValueInvalid): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputAudioChannelTypeElementMissing`](#ST2067-103/OutputAudioChannelTypeElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputAudioChannelTypeUnexpectedAttribute`](#ST2067-103/OutputAudioChannelTypeUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputAudioChannelTypeUnexpectedElement`](#ST2067-103/OutputAudioChannelTypeUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputEntityListElementMissing`](#ST2067-103/OutputEntityListElementMissing): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputEntityListUnexpectedAttribute`](#ST2067-103/OutputEntityListUnexpectedAttribute): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+
+[`ST2067-103/OutputEntityListUnexpectedElement`](#ST2067-103/OutputEntityListUnexpectedElement): 1 test
+
+`crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
 
 
 ---
@@ -25672,13 +26872,13 @@ as covered. n/m\* counts those no software can check from the files.
 | [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 32 + 10 partly / 54 | 6 + 1 partly / 8 | 2 |
 | [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 17 + 3 partly / 39 | 0 / 6 | 2 |
 | [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100) | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
-| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
-| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
+| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 3 + 6 partly / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 3 + 6 partly / 9 | — | 10 |
 | [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102) | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 + 2 partly / 2 | — | 4 |
 | [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 + 4 partly / 4 | — | 28 |
 | [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 + 4 partly / 4 | 2 / 2 | 49 |
-| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 + 5 partly / 9 | — | 1 |
-| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 + 5 partly / 9 | — | 1 |
+| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 4 + 4 partly / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 4 + 4 partly / 9 | — | 1 |
 | Packaging from D-Cinema |
 | [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8) | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 429-9 Asset Map](/imferno/beta/reference/requirements/st429-9) | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 + 2 partly / 21 | 1 / 1 | 0 |
@@ -25833,13 +27033,13 @@ How requirements are counted:
 | [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | 2014 | 33 | 6 | 4 | 14 | 9 | 10 of 24 | 0 of 0 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2014 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2018 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2014 | 19 | 3 | 0 | 6 | 10 | 3 of 9 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2018 | 19 | 3 | 0 | 6 | 10 | 3 of 9 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2014 | 6 | 0 | 0 | 2 | 4 | 0 of 2 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2017 | 32 | 0 | 0 | 4 | 28 | 0 of 4 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2022 | 53 | 0 | 0 | 4 | 49 | 0 of 4 | 2 of 2 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 4 | 0 | 5 | 1 | 4 of 9 | 0 of 0 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 4 | 0 | 5 | 1 | 4 of 9 | 0 of 0 |
 | [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | 2013 | 3 | 0 | 0 | 3 | 0 | 0 of 3 | 0 of 0 |
 | [ST 382](/imferno/beta/reference/requirements/st382) | 2007 | 45 | 0 | 0 | 30 | 15 | 0 of 30 | 1 of 11 |
 | [ST 382](/imferno/beta/reference/requirements/st382) | 2007-Am1-Am2 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
@@ -25873,7 +27073,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2384 found). The
+- **Tests** are the test functions of the workspace (2393 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -25888,12 +27088,12 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 1167 in all. 1118
+- **Rules** are the checks in the rule catalogue: 1390 in all. 1341
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1304 requirements checked by rules,
-  1170 have a positive test for each of their rules. A test
+- **Requirements**: of the 1312 requirements checked by rules,
+  1176 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
   rule. In 621 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one

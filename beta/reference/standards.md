@@ -43,13 +43,13 @@ as covered. n/m\* counts those no software can check from the files.
 | [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 32 + 10 partly / 54 | 6 + 1 partly / 8 | 2 |
 | [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 17 + 3 partly / 39 | 0 / 6 | 2 |
 | [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100) | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
-| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
-| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
+| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 3 + 6 partly / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 3 + 6 partly / 9 | — | 10 |
 | [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102) | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 + 2 partly / 2 | — | 4 |
 | [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 + 4 partly / 4 | — | 28 |
 | [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 + 4 partly / 4 | 2 / 2 | 49 |
-| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 + 5 partly / 9 | — | 1 |
-| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 + 5 partly / 9 | — | 1 |
+| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 4 + 4 partly / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 4 + 4 partly / 9 | — | 1 |
 | Packaging from D-Cinema |
 | [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8) | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 429-9 Asset Map](/imferno/beta/reference/requirements/st429-9) | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 + 2 partly / 21 | 1 / 1 | 0 |
@@ -204,13 +204,13 @@ How requirements are counted:
 | [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | 2014 | 33 | 6 | 4 | 14 | 9 | 10 of 24 | 0 of 0 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2014 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2018 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2014 | 19 | 3 | 0 | 6 | 10 | 3 of 9 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2018 | 19 | 3 | 0 | 6 | 10 | 3 of 9 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2014 | 6 | 0 | 0 | 2 | 4 | 0 of 2 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2017 | 32 | 0 | 0 | 4 | 28 | 0 of 4 | 0 of 0 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2022 | 53 | 0 | 0 | 4 | 49 | 0 of 4 | 2 of 2 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 4 | 0 | 5 | 1 | 4 of 9 | 0 of 0 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 4 | 0 | 5 | 1 | 4 of 9 | 0 of 0 |
 | [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | 2013 | 3 | 0 | 0 | 3 | 0 | 0 of 3 | 0 of 0 |
 | [ST 382](/imferno/beta/reference/requirements/st382) | 2007 | 45 | 0 | 0 | 30 | 15 | 0 of 30 | 1 of 11 |
 | [ST 382](/imferno/beta/reference/requirements/st382) | 2007-Am1-Am2 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
@@ -244,7 +244,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2384 found). The
+- **Tests** are the test functions of the workspace (2393 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -259,12 +259,12 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 1167 in all. 1118
+- **Rules** are the checks in the rule catalogue: 1390 in all. 1341
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1304 requirements checked by rules,
-  1170 have a positive test for each of their rules. A test
+- **Requirements**: of the 1312 requirements checked by rules,
+  1176 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
   rule. In 621 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one

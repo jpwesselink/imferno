@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 6385 requirement rows, for 52 editions of 28 standards.
-- 1304 requirements are checked by rules. For 1170 of them, each of
+- 1312 requirements are checked by rules. For 1176 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 1118 of the 1167 rules have such a test. The rest are listed in
+- 1341 of the 1390 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -36,7 +36,7 @@ The matrix itself: [traceability.json](../traceability.json) and
 The XML documents of a package are checked against the XML schema of their
 standard and edition, where imferno has it. Schema findings have their own `XSD` codes, listed under
 [imferno checks](/imferno/beta/reference/requirements/imferno-checks.md). imferno carries
-20 schema files in `crates/imferno-core/specs`; a weekly job
+37 schema files in `crates/imferno-core/specs`; a weekly job
 compares them with the published copies.
 
 The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CPL-2016`, `CPL-2020`, `DCI-PKL-2007`, `OPL-2014`, `PKL-2016`, `SCM-2018`.
@@ -136,8 +136,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 887 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 790 of the 1167
-checks have such a sample package (867 of the 2470 rule codes,
+rule, with its severity, and nothing else. 790 of the 1390
+checks have such a sample package (867 of the 2845 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -169,9 +169,9 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in](/imferno/beta/reference/requirements/st2067-203#rules) | 45 | 37 |
 | [SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in](/imferno/beta/reference/requirements/st2067-204#rules) | 24 | 14 |
 | [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 34 | 8 |
-| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
-| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
-| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
+| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 110 | 6 |
+| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 247 | 2 |
+| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 40 | 3 |
 | [W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions](/imferno/beta/reference/requirements/w3c-imsc1#rules) | 100 | 100 |
 
 
@@ -271,7 +271,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2470 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2845 rule codes, one per
 rule and edition; 1951 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 

@@ -107,13 +107,13 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 32 + 10 partly / 54 | 6 + 1 partly / 8 | 2 |
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 17 + 3 partly / 39 | 0 / 6 | 2 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
-| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 3 + 6 partly / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 3 + 6 partly / 9 | — | 10 |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 + 2 partly / 2 | — | 4 |
 | [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 + 4 partly / 4 | — | 28 |
 | [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 + 4 partly / 4 | 2 / 2 | 49 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 + 5 partly / 9 | — | 1 |
-| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 + 5 partly / 9 | — | 1 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 4 + 4 partly / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 4 + 4 partly / 9 | — | 1 |
 | Packaging from D-Cinema |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 + 2 partly / 21 | 1 / 1 | 0 |

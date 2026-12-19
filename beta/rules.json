@@ -13817,6 +13817,300 @@
               "code": "ST2067-101:2014:9.2.4.3/FillColorUnknown",
               "defaultSeverity": "error",
               "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType lacks a child element the Pixel Decoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has a value (a child element) that is not of the type the Pixel Decoder schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element lacks a child element the Pixel Decoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has a value (a child element) that is not of the type the Pixel Encoder schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropInputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropInputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropOutputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/ImageCropOutputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/RectanglePaddingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:9.1/RectanglePaddingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has a value (a child element) that is not of the type the Image Scale schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleInputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleInputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Algorithm element (ScalingAlgorithmType) has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:10.1/ScalingAlgorithmTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Algorithm element (ScalingAlgorithmType) has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:A/LanczosTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has a child element the Lanczos schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:A/LanczosTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has a value (a child element or an attribute) that is not of the type the Lanczos schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2014:A/LanczosTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has an attribute the Lanczos schema does not declare."
             }
           ],
           "title": "2014"
@@ -13858,6 +14152,300 @@
               "code": "ST2067-101:2018:9.2.4.3/FillColorUnknown",
               "defaultSeverity": "error",
               "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType lacks a child element the Pixel Decoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has a value (a child element) that is not of the type the Pixel Decoder schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelDecoderType has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element lacks a child element the Pixel Decoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderInputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has a child element the Pixel Decoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:7.1/PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has an attribute the Pixel Decoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has a value (a child element) that is not of the type the Pixel Encoder schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type PixelEncoderType has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element lacks a child element the Pixel Encoder schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a child element the Pixel Encoder schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:8.1/PixelEncoderOutputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has an attribute the Pixel Encoder schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageCropMacroType has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropInputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropInputImageSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropInputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputImageSequence element has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropOutputImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element lacks a child element the Image Crop schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/ImageCropOutputImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputImageSequence element has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has a child element the Image Crop schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/RectanglePaddingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has a value (a child element) that is not of the type the Image Crop schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:9.1/RectanglePaddingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Inset or Padding element (RectanglePaddingType) has an attribute the Image Crop schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has a value (a child element) that is not of the type the Image Scale schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type ImageScaleMacroType has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Algorithm element (ScalingAlgorithmType) has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ScalingAlgorithmTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Algorithm element (ScalingAlgorithmType) has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:A/LanczosTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has a child element the Lanczos schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:A/LanczosTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has a value (a child element or an attribute) that is not of the type the Lanczos schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:A/LanczosTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type LanczosType has an attribute the Lanczos schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleInputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputReferenceImageSequence element has an attribute the Image Scale schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element lacks a child element the Image Scale schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has a child element the Image Scale schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-101:2018:10.1/ImageScaleOutputReferenceImageSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputReferenceImageSequence element has an attribute the Image Scale schema does not declare."
             }
           ],
           "title": "2018"
@@ -13874,6 +14462,78 @@
               "code": "ST2067-102:2014:4.2/PixelValueOutOfRange",
               "defaultSeverity": "error",
               "description": "A pixel value of a Pixel Color Scheme shall be a triplet of integers within the range of the scheme's triplet type (§4.2)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCrCb-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCrCb-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2014:4.1/REC709YCrCb8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCrCb-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
             }
           ],
           "title": "2014"
@@ -13885,6 +14545,510 @@
               "code": "ST2067-102:2017:4.2/PixelValueOutOfRange",
               "defaultSeverity": "error",
               "description": "A pixel value of a Pixel Color Scheme shall be a triplet of integers within the range of the scheme's triplet type (§4.2)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2017:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
             }
           ],
           "title": "2017"
@@ -13902,6 +15066,888 @@
               "code": "ST2067-102:2022:10/DeprecatedColorScheme",
               "defaultSeverity": "warn",
               "description": "The xvYCC-YCbCr-8 and xvYCC-YCbCr-10 schemes are deprecated and should not be used; the VideoDataRange variants cover the full range (§10; also section 11)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6RGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR6-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7RGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709YCbCr16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709RGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709FullRGB16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-102:2022:4.1/COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare."
             }
           ],
           "title": "2022"
@@ -13930,6 +15976,108 @@
               "code": "ST2067-103:2014:6.3.3/DuplicateInputEntityHandle",
               "defaultSeverity": "error",
               "description": "No two InputEntity elements of an InputEntityList shall have the same Handle value (§6.3.3)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputEntityListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputEntityListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputEntityListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputAudioChannelTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/OutputAudioChannelTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2014:6.2/InputEntityTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has an attribute the Audio Routing and Mixing schema does not declare."
             }
           ],
           "title": "2014"
@@ -13953,6 +16101,108 @@
               "code": "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle",
               "defaultSeverity": "error",
               "description": "No two InputEntity elements of an InputEntityList shall have the same Handle value (§6.3.3)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/AudioRoutingMixingMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type AudioRoutingMixingMacroType has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputEntityListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputEntityListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputEntityListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputEntityList element has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputAudioChannelTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/OutputAudioChannelTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputAudioChannel element (OutputAudioChannelType) has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputEntityList element has an attribute the Audio Routing and Mixing schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) lacks a child element the Audio Routing and Mixing schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has a child element the Audio Routing and Mixing schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-103:2021:6.2/InputEntityTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An InputEntity element (InputEntityType) has an attribute the Audio Routing and Mixing schema does not declare."
             }
           ],
           "title": "2021"

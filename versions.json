@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#338 feat/uppsala-xsd-gaps",
+      "path": "/pr-338/"
     }
   ],
   "latest": "/v3.0.1/"

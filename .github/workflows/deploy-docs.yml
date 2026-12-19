@@ -101,103 +101,16 @@ jobs:
           DOCS_VERSION: ${{ steps.target.outputs.docs_version }}
         run: npx rspress build
 
-      - name: Deploy to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs/doc_build
-          destination_dir: ${{ steps.target.outputs.subdir }}
-          keep_files: true
-
-      - name: Update versions.json
+      - name: Publish to gh-pages
+        # One commit (site, versions.json, redirect), retried on top of the
+        # newest gh-pages when another run pushed first.
         env:
+          SITE: imferno
+          BUILD_DIR: docs/doc_build
           DEPLOY_TYPE: ${{ steps.target.outputs.type }}
           DEPLOY_SUBDIR: ${{ steps.target.outputs.subdir }}
           DEPLOY_LABEL: ${{ steps.target.outputs.label }}
-        run: |
-          git fetch origin gh-pages || true
-          if git rev-parse --verify origin/gh-pages >/dev/null 2>&1; then
-            git worktree add gh-pages-wt origin/gh-pages
-          else
-            git worktree add --orphan gh-pages-wt
-          fi
-
-          # Init versions.json if missing
-          if [ ! -f gh-pages-wt/versions.json ]; then
-            echo '{"stable":[],"beta":null,"prs":[]}' > gh-pages-wt/versions.json
-          fi
-
-          cd gh-pages-wt
-
-          node -e "
-            const fs = require('fs');
-            let v = JSON.parse(fs.readFileSync('versions.json', 'utf8'));
-            const type = process.env.DEPLOY_TYPE;
-            const subdir = process.env.DEPLOY_SUBDIR;
-            const label = process.env.DEPLOY_LABEL;
-
-            // Migrate old array format to new object format
-            if (Array.isArray(v)) {
-              v = {
-                stable: v.map(e => ({ version: e.version, path: '/' + e.version + '/' })),
-                beta: null,
-                prs: [],
-              };
-            }
-            // Ensure all fields exist
-            if (!v.stable) v.stable = [];
-            if (!v.prs) v.prs = [];
-
-            if (type === 'stable') {
-              const entry = { version: label, path: '/' + subdir + '/' };
-              v.stable = v.stable.filter(s => s.version !== label);
-              v.stable.unshift(entry);
-              v.latest = '/' + subdir + '/';
-            } else if (type === 'beta') {
-              v.beta = { label: label, path: '/' + subdir + '/' };
-            } else if (type === 'pr') {
-              const entry = { label: label, path: '/' + subdir + '/' };
-              v.prs = v.prs.filter(p => p.path !== '/' + subdir + '/');
-              v.prs.push(entry);
-            }
-
-            fs.writeFileSync('versions.json', JSON.stringify(v, null, 2) + '\n');
-          "
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add versions.json
-          git diff --cached --quiet || git commit -m "docs: update versions.json"
-          git push origin HEAD:gh-pages
-
-      - name: Update root redirect
-        if: steps.target.outputs.type == 'stable' || steps.target.outputs.type == 'beta'
-        env:
-          DEPLOY_TYPE: ${{ steps.target.outputs.type }}
-          DEPLOY_SUBDIR: ${{ steps.target.outputs.subdir }}
-        run: |
-          cd gh-pages-wt
-          # Always update on stable; on beta, only if no index.html exists yet
-          if [ "$DEPLOY_TYPE" = "stable" ] || [ ! -f index.html ]; then
-            cat > index.html << REDIRECT
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta http-equiv="refresh" content="0; url=/imferno/${DEPLOY_SUBDIR}/">
-            <link rel="canonical" href="https://jpwesselink.github.io/imferno/${DEPLOY_SUBDIR}/">
-            <title>Redirecting to imferno docs</title>
-          </head>
-          <body>
-            <p>Redirecting to <a href="/imferno/${DEPLOY_SUBDIR}/">imferno ${DEPLOY_SUBDIR}</a>...</p>
-          </body>
-          </html>
-          REDIRECT
-            touch .nojekyll
-            git add index.html .nojekyll
-            git diff --cached --quiet || git commit -m "docs: update root redirect to ${DEPLOY_SUBDIR}"
-            git push origin HEAD:gh-pages
-          fi
+        run: .github/scripts/publish-gh-pages.sh
 
       - name: Comment PR with docs link
         if: github.event_name == 'pull_request'
@@ -216,30 +129,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: gh-pages
 
-      - name: Remove PR docs and update versions.json
+      - name: Remove the PR preview from gh-pages
         env:
-          PR_NUM: ${{ github.event.pull_request.number }}
-        run: |
-          rm -rf "pr-${PR_NUM}"
-
-          if [ -f versions.json ]; then
-            node -e "
-              const fs = require('fs');
-              const prNum = process.env.PR_NUM;
-              const v = JSON.parse(fs.readFileSync('versions.json', 'utf8'));
-              v.prs = v.prs.filter(p => p.path !== '/pr-' + prNum + '/');
-              fs.writeFileSync('versions.json', JSON.stringify(v, null, 2) + '\n');
-            "
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || git commit -m "docs: remove pr-${PR_NUM} preview"
-          git push
+          SITE: imferno
+          DEPLOY_TYPE: remove
+          DEPLOY_SUBDIR: pr-${{ github.event.pull_request.number }}
+        run: .github/scripts/publish-gh-pages.sh
 
       - name: Update PR comment with removal notice
         uses: marocchino/sticky-pull-request-comment@v2

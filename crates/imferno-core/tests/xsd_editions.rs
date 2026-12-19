@@ -1,9 +1,11 @@
 //! Later editions whose schema element declares the same as an earlier one.
 //!
 //! imferno validates a Packing List of ST 2067-2:2020 against the ST
-//! 2067-2:2016 Annex K schema, and the MaxCLL / MaxFALL of ST 2067-21:2020,
-//! 2023 and 2026 against the ST 2067-21:2016 schema, and reports a finding
-//! in the edition of the package or Application (`xsd::in_edition`). That is
+//! 2067-2:2016 Annex K schema, the MaxCLL / MaxFALL of ST 2067-21:2020,
+//! 2023 and 2026 against the ST 2067-21:2016 schema, and the Audio Routing
+//! and Mixing Macro of ST 2067-103:2021 against the ST 2067-103:2014 schema,
+//! and reports a finding in the edition of the package, Application or OPL
+//! (`xsd::in_edition`). That is
 //! the same check as validating against the edition's own element only
 //! while the two declare the same. Each of those elements is vendored; this
 //! test holds it to the schema imferno validates with.
@@ -57,5 +59,8 @@ fn later_editions_declare_the_same_as_the_validated_schema() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 4, "ST 2067-21 2020, 2023, 2026 and ST 2067-2 2020");
+    assert_eq!(
+        checked, 5,
+        "ST 2067-21 2020, 2023, 2026, ST 2067-2 2020 and ST 2067-103 2021"
+    );
 }

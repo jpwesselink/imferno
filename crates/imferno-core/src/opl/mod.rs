@@ -2,9 +2,9 @@
 //! ST 2067-100:2014 and the macros of ST 2067-101, ST 2067-102 and
 //! ST 2067-103.
 //!
-//! The schema of ST 2067-100 is checked by the XSD pass
-//! ([`crate::xsd::validate_opl_xml`]); the macro schemas of the other three
-//! are not vendored, so the structure of their macros is checked here. The
+//! The schemas of ST 2067-100 and of the macros of the other three are
+//! checked by the XSD pass ([`crate::xsd::validate_opl_xml`]); the structure
+//! of the macros is also checked here, as these checks read it. The
 //! edition of a macro follows from its namespace (see the catalogue of each
 //! spec). ST 2067-102:2017 and 2022 share a namespace: a FillColor type takes
 //! the edition whose base ColorEncodingType is that of the enclosing crop
@@ -875,6 +875,43 @@ fn kind_of(el: &Element) -> Kind {
     Kind::Unknown(el.xsi_type_raw.clone().unwrap_or_default())
 }
 
+/// Whether the MCA Handles of the OPL (in audio routing macros and in Alias
+/// handle attributes) use the ST 2067-103:2014 dictionary keyword
+/// (`?MCADictionaryLabelID=`) and the 2021 one (`?MCALabelDictionaryID=`).
+fn mca_keywords(all: &[&Element]) -> (bool, bool) {
+    let handles: Vec<&str> = all
+        .iter()
+        .filter_map(|e| {
+            if e.ns == ARM_NS && e.name == "Handle" {
+                Some(e.text.trim())
+            } else if e.ns == OPL_NS && e.name == "Alias" {
+                e.attr("handle").map(str::trim)
+            } else {
+                None
+            }
+        })
+        .collect();
+    (
+        handles.iter().any(|h| h.contains("?MCADictionaryLabelID=")),
+        handles.iter().any(|h| h.contains("?MCALabelDictionaryID=")),
+    )
+}
+
+/// The ST 2067-103 edition the OPL `xml` follows: 2014 when its MCA Handles
+/// use only the 2014 dictionary keyword, else 2021 (the newest; the
+/// editions share their namespace).
+pub(crate) fn st2067_103_edition(xml: &str) -> St2067_103Edition {
+    let Ok(root) = xml::parse(xml) else {
+        return St2067_103Edition::V2021;
+    };
+    let mut all = Vec::new();
+    walk(&root, &mut all);
+    match mca_keywords(&all) {
+        (true, false) => St2067_103Edition::V2014,
+        _ => St2067_103Edition::V2021,
+    }
+}
+
 /// Every element under `el`, depth first.
 fn walk<'a>(el: &'a Element, out: &mut Vec<&'a Element>) {
     out.push(el);
@@ -919,25 +956,7 @@ pub fn validate_opl(
     // Evidence for the editions of the shared namespaces.
     let mut all = Vec::new();
     walk(&root, &mut all);
-    // MCA Handles: in audio routing macros and in Alias handle attributes.
-    let arm_inputs: Vec<&str> = all
-        .iter()
-        .filter_map(|e| {
-            if e.ns == ARM_NS && e.name == "Handle" {
-                Some(e.text.trim())
-            } else if e.ns == OPL_NS && e.name == "Alias" {
-                e.attr("handle").map(str::trim)
-            } else {
-                None
-            }
-        })
-        .collect();
-    let has14 = arm_inputs
-        .iter()
-        .any(|h| h.contains("?MCADictionaryLabelID="));
-    let has21 = arm_inputs
-        .iter()
-        .any(|h| h.contains("?MCALabelDictionaryID="));
+    let (has14, has21) = mca_keywords(&all);
     let ed103 = if has14 && !has21 {
         St2067_103Edition::V2014
     } else {

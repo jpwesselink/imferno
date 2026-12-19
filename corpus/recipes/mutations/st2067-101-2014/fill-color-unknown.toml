@@ -2,7 +2,7 @@ format = 10
 name = "fill-color-unknown"
 case = "mutations/st2067-101-2014/fill-color-unknown"
 seed = 12
-description = 'The App #2E 2020 "app2e2020-opl" package with one change: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List gets the attribute xsi:type="cs:REC709-RGB-11-ColorEncodingType". This breaks ST 2067-101:2014 §9.2.4.3 (fill color unknown), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-opl" package with these changes: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List is removed; the Padding of the OutputImageSequence of Macro 2 in the Output Profile List gets a FillColor element with the text "0 0 0" after it. This breaks ST 2067-101:2014 §9.2.4.3 (fill color unknown), reported as an error.'
 expect = "ST2067-101:2014:9.2.4.3/FillColorUnknown Error"
 
 [[track_file]]
@@ -27,4 +27,10 @@ macros = []
 
 [[mutation]]
 target = "opl/0/FillColor"
-value = "attr:xsi:type=cs:REC709-RGB-11-ColorEncodingType"
+value = "remove"
+
+[[mutation]]
+target = "opl/0/Padding"
+value = """
+insert-after:
+        <crop:FillColor>0 0 0</crop:FillColor>"""

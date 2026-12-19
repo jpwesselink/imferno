@@ -28,6 +28,23 @@ outer zip, the path inside it, and the SHA-256 of the vendored file.
 | `st2067-21a-2020.xsd` | ST 2067-21:2020 App #2E | `st2067-21/20200407-pub/st2067-21-20200407-pub.zip` → `st2067-21-2020.zip` → `st2067-21a-2020.xsd` | `c2d102054a980fc7f0966e1a48d2eceec50068759237dc58a2d96c59ddd21baf` |
 | `st2067-21a-2023.xsd` | ST 2067-21:2023 and 2026 App #2E | `st2067-21/20221124-pub/st2067-21-20221124-pub.zip` → `st2067-21a-2023.zip` → `st2067-21a-2023.xsd` | `c2d102054a980fc7f0966e1a48d2eceec50068759237dc58a2d96c59ddd21baf` |
 | `st2067-100a-2014.xsd` | ST 2067-100:2014 OPL | `st2067-100/20141212-pub/st2067-100-20141212-pub.zip` → `st2067-100-2014.zip` → `st2067-100a-2014.xsd` | `a35f3b057ca255757d2e1927c45c5c3b5c48837622bded5d5bbfec16f225d23b` |
+| `st2067-101a-2014.xsd` | ST 2067-101:2014 Lanczos (Annex A) | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101a-2014.xsd` | `465d2f0a8329b339a3ae2ae18a7990206dcaac1379b3ebaba0ffd462e932d405` |
+| `st2067-101b-2014.xsd` | ST 2067-101:2014 Pixel Decoder | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101b-2014.xsd` | `a3c73852849412e7b9a2e7240f63a03b1c84871122097641139d052846afcb4a` |
+| `st2067-101c-2014.xsd` | ST 2067-101:2014 Pixel Encoder | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101c-2014.xsd` | `066d725f4ec4e1b600ff8a93bb6b64deff46cb0b295eaad0011a576b2b8ec6d3` |
+| `st2067-101d-2014.xsd` | ST 2067-101:2014 Image Scale | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101d-2014.xsd` | `3ca210de56674ed9a9a8338461aaa7a4c239c6a9190fa686a733e5f7a70b2d35` |
+| `st2067-101e-2014.xsd` | ST 2067-101:2014 ColorEncodingType | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101e-2014.xsd` | `2e44a2de45a5dbd00742d214a485dd8373f69abc7455671b39547e42f2d8ddef` |
+| `st2067-101f-2014.xsd` | ST 2067-101:2014 Image Crop | `st2067-101/20141212-pub/st2067-101-20141212-pub.zip` → `st2067-101-2014.zip` → `st2067-101f-2014.xsd` | `e76e0d1f3dfbea4894a4b816d9ca435b19469aed64183e047ad8aa18aa9259ec` |
+| `st2067-101a-2018.xsd` | ST 2067-101:2018 Lanczos (Annex A) | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101a-2018.xsd` | `2b972e875b49584299bf2bd8c135997616a1a96f1afa3135721bef2967a94f8e` |
+| `st2067-101b-2018.xsd` | ST 2067-101:2018 Pixel Decoder | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101b-2018.xsd` | `31a05f6ffc785df01fe4f3f9ac13787a88efe82bd7fac07f7dd4338759d3bd22` |
+| `st2067-101c-2018.xsd` | ST 2067-101:2018 Pixel Encoder | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101c-2018.xsd` | `0cb0b43fa3279076a9fd5aa8074d8c71e4434c093a5105c812d4d454708d9ea3` |
+| `st2067-101d-2018.xsd` | ST 2067-101:2018 Image Scale | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101d-2018.xsd` | `ccc26ed85bb45f49732fe4de012ef1e5ac3fe5361fbd3a320ae28250f7ca033f` |
+| `st2067-101e-2018.xsd` | ST 2067-101:2018 ColorEncodingType | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101e-2018.xsd` | `e27fa2cf9ad9e0413186ff3b6865637f80a38de8ae4375e2399c4f2d4456653f` |
+| `st2067-101f-2018.xsd` | ST 2067-101:2018 Image Crop | `st2067-101/20180222-pub/st2067-101-20180222-pub.zip` → `st2067-101-2018.zip` → `st2067-101f-2018.xsd` | `bdc9882fbd133d01ab71cb6e010310f2d55af64dab1711b9abfa011ce724a2b7` |
+| `st2067-102a-2014.xsd` | ST 2067-102:2014 Pixel Color Schemes | `st2067-102/20141212-pub/st2067-102-20141212-pub.zip` → `st2067-102-2014.zip` → `st2067-102a-2014.xsd` | `e972ed098c3487f45408bb0f8fdbdd650fab6f4d3aad47f80bba5f2c5d81770b` |
+| `st2067-102a-2017.xsd` | ST 2067-102:2017 Pixel Color Schemes | `st2067-102/20170830-pub/st2067-102-20170830-pub.zip` → `st2067-102-2017.zip` → `st2067-102a-2017.xsd` | `9e823a100272685a488792df6eaf2a63a0e2dfcb34c1bee4b4735a9ed8b846b2` |
+| `st2067-102a-2022.xsd` | ST 2067-102:2022 Pixel Color Schemes | `st2067-102/20220404-pub/st2067-102-20220404-pub.zip` → `st2067-102a-2022.zip` → `st2067-102a-2022.xsd` | `12ae6af0e0030d0d62b5557d5c554490d22f5af88c4f13e07f9f2fbf08abb6c9` |
+| `st2067-103b-2014.xsd` | ST 2067-103:2014 Audio Routing and Mixing | `st2067-103/20141212-pub/st2067-103-20141212-pub.zip` → `st2067-103-2014.zip` → `st2067-103b-2014.xsd` | `6eb41d7873455d57d4b00a66a291c4bd47405eda9355b970964e9bd8ded1b0d2` |
+| `st2067-103b-2021.xsd` | ST 2067-103:2021 Audio Routing and Mixing | `st2067-103/20201109-pub/st2067-103-20201109-pub.zip` → `st2067-103-2021.zip` → `st2067-103b-2021.xsd` | `fc0132b3dcb06a864fef87957ecbccf541a9c685ad717cee9fd98951554d8e09` |
 | `st2067-202a-2023.xsd` | ST 2067-202:2023 ISXD | `st2067-202/20221124-pub/st2067-202-20221124-pub.zip` → `st2067-202a-2023.xsd` (no inner zip) | `04cedb3aea148d16fee027a9470538cc565649c3b8942f02cffd6ccfecafc9d3` |
 | `st2067-203a-2023.xsd` | ST 2067-203:2023 MGA S-ADM | `st2067-203/20230927-pub/st2067-203-20230927-pub.zip` → `st2067-203a-2023.xsd` (no inner zip) | `fed8b9e6cf86b5476c3e69cb866432511ca580f30e2dd5e229cc90fc7e142324` |
 | `st2067-204a-2026-05.xsd` | ST 2067-204:2026-05 ADM Audio | `st2067-204/20260527-pub/st2067-204-20260527-pub.zip` → `st2067-204a-2026-05.xsd` (no inner zip) | `55e45b807bf448973e064465451573e96008333e4305806317e74033725dd0ad` |
@@ -72,6 +89,34 @@ downloads the zips every week and compares (see
   element sits next to the standard in the outer zip. The ST 2067-204
   publication also carries an example MXF file (`st2067-204b-2026-05.mxf`),
   not vendored.
+- **OPL macros: ST 2067-101, 102, 103.** A `Macro` of an OPL is declared as
+  the abstract MacroType of ST 2067-100 and names its type with `xsi:type`
+  from another namespace. imferno validates each macro against the OPL
+  schema with the schemas of one edition merged into it (`src/xsd/macros.rs`):
+  ST 2067-101:2014 with ST 2067-102:2014 and 2017, ST 2067-101:2018 with
+  ST 2067-102:2022, or ST 2067-103. The types of ST 2067-102:2014 and 2017
+  derive from the ColorEncodingType of ST 2067-101:2014, those of 2022 from
+  that of ST 2067-101:2018; 2017 and 2022 share a namespace, so a FillColor
+  type in it is read in the edition of its crop macro. ST 2067-103:2014 and
+  2021 share a namespace and declare the same; imferno validates with the
+  2014 element and reports a finding in the edition the OPL follows (its MCA
+  dictionary keyword); `tests/xsd_editions.rs` holds the 2021 element to the
+  2014 one.
+- **ST 2067-101:2014 pixel decoder.** `st2067-101b-2014.xsd` declares its
+  target namespace with a space in front of the URI, as Table 2 of the
+  standard prints it. OPLs use the URI without the space; imferno reads it
+  so.
+- **Rewritten for uppsala.** Three constructs of the macro schemas are
+  rewritten at validation time, not in the files (`for_uppsala` in
+  `src/xsd/macros.rs`), because uppsala does not check them as written:
+  LanczosType (a complex-content extension with no particles) gets an empty
+  sequence; each ST 2067-102 type (a simple-content restriction of
+  ColorEncodingType by a triplet type) becomes a simple-content extension
+  of its triplet type, with FillColor declared without a type; and each
+  triplet type (a list of an anonymous item type, restricted to three
+  items) is split into a named item type and a named list type. As
+  rewritten, a FillColor whose `xsi:type` does not derive from
+  ColorEncodingType is not reported by the schema check.
 - **ST 429-8:2007.** The publication (`st429-8/20070625-pub`) holds only the
   standard. `SMPTE-429-8-PKL-2007.xsd` is the copy the SMPTE Registration
   Authority serves for the ST 429-8 namespace, vendored unmodified on
@@ -85,7 +130,6 @@ downloads the zips every week and compares (see
 
 | Standard | Why |
 |---|---|
-| ST 2067-101:2014 / 2018, ST 2067-102:2014 / 2017 / 2022, ST 2067-103:2014 / 2021 (OPL macros) | Published as elements (`st2067-101a…f`, `st2067-102a`, `st2067-103b`). Not wired into the schema check yet: an OPL macro is a `Macro` of an `xsi:type` from another namespace, which needs a schema set of several namespaces; the macros are checked by the rules in `src/opl/`. Copies are in the private spec cache. |
 | ST 2067-201 (IAB) 2019, 2021, 2026 | No XSD element. The 2019 publication carries register XML files (`st2067-201a-elements.xml`, `-b-groups.xml`, `-c-labels.xml`); the 2021 and 2026 publications carry none. The IABSequence schema is printed in the standard (Table 5.1). |
 | ST 2067-21:2014 | The 2014 edition publishes no element (no MaxCLL / MaxFALL). |
 | ST 2067-3 `st2067-3b-*.xml`, ST 2067-9 `st2067-9b/c-2018.xml`, ST 2067-103 `st2067-103a-*.xml`, ST 433 `DeviceDescExample.xml` | Example documents, not schemas. |

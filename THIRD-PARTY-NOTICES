@@ -11,8 +11,8 @@ licence of the file.
 
 Compiled into imferno-core (and every binary built from it) with
 include_str!, from crates/imferno-core/specs/. Used to validate CPL, PKL,
-OPL, SCM, Core Constraints, plug-in sequence, Asset Map and Volume Index
-documents.
+OPL (with its macros), SCM, Core Constraints, plug-in sequence, Asset
+Map and Volume Index documents.
 
 1a. Document elements of SMPTE standards
 
@@ -34,6 +34,23 @@ it and the SHA-256 of every file. All are included unmodified.
   st2067-21a-2020.xsd                  SMPTE ST 2067-21:2020
   st2067-21a-2023.xsd                  SMPTE ST 2067-21:2023 (and 2026)
   st2067-100a-2014.xsd                 SMPTE ST 2067-100:2014
+  st2067-101a-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101b-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101c-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101d-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101e-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101f-2014.xsd                 SMPTE ST 2067-101:2014
+  st2067-101a-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-101b-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-101c-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-101d-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-101e-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-101f-2018.xsd                 SMPTE ST 2067-101:2018
+  st2067-102a-2014.xsd                 SMPTE ST 2067-102:2014
+  st2067-102a-2017.xsd                 SMPTE ST 2067-102:2017
+  st2067-102a-2022.xsd                 SMPTE ST 2067-102:2022
+  st2067-103b-2014.xsd                 SMPTE ST 2067-103:2014
+  st2067-103b-2021.xsd                 SMPTE ST 2067-103:2021
   st2067-202a-2023.xsd                 SMPTE ST 2067-202:2023
   st2067-203a-2023.xsd                 SMPTE ST 2067-203:2023
   st2067-204a-2026-05.xsd              SMPTE ST 2067-204:2026-05

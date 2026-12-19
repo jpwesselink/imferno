@@ -3,13 +3,35 @@
 //! that order).
 //!
 //! The editions differ only in the keyword of the MCA dictionary Handle
-//! (§5). No schema of this standard is vendored, so the structure of the
-//! macro is checked by a rule of its own.
+//! (§5) and publish the same schema, which the schema check validates the
+//! macro against; the OPL checks also check its elements, with a rule of
+//! their own.
 
 use super::ReqStrength::{Shall, ShallNot};
 use super::{c, na, nc, nm, part, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, PROCESS, SPECS};
 
+/// The schema rules of the macro (Tables 2-4) and its OPL check.
+const MACRO: &[&str] = &[
+    "AudioRoutingMixingMacroTypeElementMissing",
+    "AudioRoutingMixingMacroTypeUnexpectedElement",
+    "AudioRoutingMixingMacroTypeValueInvalid",
+    "AudioRoutingMixingMacroTypeUnexpectedAttribute",
+    "OutputEntityListElementMissing",
+    "OutputEntityListUnexpectedElement",
+    "OutputEntityListUnexpectedAttribute",
+    "OutputAudioChannelTypeElementMissing",
+    "OutputAudioChannelTypeUnexpectedElement",
+    "OutputAudioChannelTypeUnexpectedAttribute",
+    "InputEntityListElementMissing",
+    "InputEntityListUnexpectedElement",
+    "InputEntityListUnexpectedAttribute",
+    "InputEntityTypeElementMissing",
+    "InputEntityTypeUnexpectedElement",
+    "InputEntityTypeValueInvalid",
+    "InputEntityTypeUnexpectedAttribute",
+    "AudioRoutingStructure",
+];
 /// What the MCA Handle checks leave out.
 const MCA: &str = "that the Virtual Track is one of the CPL is checked; that it holds an audio channel with that label value is not (the labels are in the Track File's descriptors)";
 
@@ -24,7 +46,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["5", "5"], Shall, "A ?MCATagSymbol= Handle names the channel of the Virtual Track with that MCA Tag Symbol", MCA, &["ST2067-100/HandleUnresolved"]),
     // 6 Audio Routing Macro
     na(&["6.1", "6.1"], Shall, "The schema definitions of Clause 6 belong to the schema of Table 1", "concerns the schema document itself"),
-    part(&["6.2", "6.2"], Shall, "An Audio Routing and Mixing Macro has the type AudioRoutingMixingMacroType of Table 2", "the required elements, the lists holding at least one entry and the Gain values are checked; the order of the elements, and elements the Tables do not allow, are not", &["AudioRoutingStructure"]),
+    c(&["6.2", "6.2"], Shall, "An Audio Routing and Mixing Macro has the type AudioRoutingMixingMacroType of Table 2", MACRO),
     c(&["6.2.1", "6.2.1"], ShallNot, "No two OutputAudioChannel elements have the same Handle", &["DuplicateOutputChannelHandle"]),
     nm(&["6.3.1", "6.3.1"], Shall, "The Annotation of an output channel describes it", FREE_TEXT),
     c(&["6.3.2", "6.3.2"], Shall, "The Handle of an output channel is a Handle in the context of the macro", &["AudioRoutingStructure"]),

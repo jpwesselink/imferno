@@ -57,6 +57,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 mod compose;
+mod macros;
 mod named;
 pub(crate) use compose::LineIndex;
 pub use named::in_edition;
@@ -102,6 +103,27 @@ const ISXD_2023_XSD: &str = include_str!("../../specs/st2067-202a-2023.xsd");
 const SADM_2023_XSD: &str = include_str!("../../specs/st2067-203a-2023.xsd");
 const ADM_2026_XSD: &str = include_str!("../../specs/st2067-204a-2026-05.xsd");
 const IMF_OPL_2014_XSD: &str = include_str!("../../specs/st2067-100a-2014.xsd");
+// The OPL macro schemas of ST 2067-101 (one element per namespace of an
+// edition), ST 2067-102 and ST 2067-103 (see the `macros` module).
+const ST2067_101A_2014_XSD: &str = include_str!("../../specs/st2067-101a-2014.xsd");
+const ST2067_101B_2014_XSD: &str = include_str!("../../specs/st2067-101b-2014.xsd");
+const ST2067_101C_2014_XSD: &str = include_str!("../../specs/st2067-101c-2014.xsd");
+const ST2067_101D_2014_XSD: &str = include_str!("../../specs/st2067-101d-2014.xsd");
+const ST2067_101E_2014_XSD: &str = include_str!("../../specs/st2067-101e-2014.xsd");
+const ST2067_101F_2014_XSD: &str = include_str!("../../specs/st2067-101f-2014.xsd");
+const ST2067_101A_2018_XSD: &str = include_str!("../../specs/st2067-101a-2018.xsd");
+const ST2067_101B_2018_XSD: &str = include_str!("../../specs/st2067-101b-2018.xsd");
+const ST2067_101C_2018_XSD: &str = include_str!("../../specs/st2067-101c-2018.xsd");
+const ST2067_101D_2018_XSD: &str = include_str!("../../specs/st2067-101d-2018.xsd");
+const ST2067_101E_2018_XSD: &str = include_str!("../../specs/st2067-101e-2018.xsd");
+const ST2067_101F_2018_XSD: &str = include_str!("../../specs/st2067-101f-2018.xsd");
+const ST2067_102A_2014_XSD: &str = include_str!("../../specs/st2067-102a-2014.xsd");
+const ST2067_102A_2017_XSD: &str = include_str!("../../specs/st2067-102a-2017.xsd");
+const ST2067_102A_2022_XSD: &str = include_str!("../../specs/st2067-102a-2022.xsd");
+// ST 2067-103:2021 publishes st2067-103b-2021.xsd, which declares the same
+// in the same namespace; `tests/xsd_editions.rs` holds the two to that. A
+// finding is moved to the edition the OPL follows.
+const ST2067_103B_2014_XSD: &str = include_str!("../../specs/st2067-103b-2014.xsd");
 const IMF_SCM_2018_XSD: &str = include_str!("../../specs/st2067-9a-2018.xsd");
 // ST 429-8:2007 publishes no document element; see specs/README.md for
 // where this file comes from.
@@ -264,9 +286,36 @@ const APP2E_FOREIGN: compose::Foreign = compose::Foreign {
 ///
 /// Takes the raw OPL XML directly (the `OutputProfileList` parser doesn't
 /// preserve `source_xml` like the CPL one does). Validates against
-/// `st2067-100a-2014.xsd`; OPL has only the 2014 edition published.
+/// `st2067-100a-2014.xsd`; OPL has only the 2014 edition published. Each
+/// `Macro` whose type is one of ST 2067-101 or ST 2067-103 is validated
+/// against the schemas of its edition (see the `macros` module); a finding
+/// of ST 2067-103 is reported in the edition the OPL follows (the MCA
+/// dictionary keyword of its Handles, as the OPL checks read it).
 pub fn validate_opl_xml(source_xml: &str) -> Vec<ValidationIssue> {
-    validate_against_schema_as(source_xml, IMF_OPL_2014_XSD, None, XsdSchema::Opl2014)
+    use crate::catalogue::st2067_103::St2067_103Edition;
+    use crate::diagnostics::rule::Edition;
+    let issues = validate_composed_in(
+        source_xml,
+        IMF_OPL_2014_XSD,
+        &[],
+        None,
+        XsdSchema::Opl2014,
+        true,
+    );
+    let ed103 = crate::opl::st2067_103_edition(source_xml);
+    if ed103 == St2067_103Edition::V2014 {
+        return issues;
+    }
+    issues
+        .into_iter()
+        .map(|i| {
+            if i.rule.0.starts_with("ST2067-103/") {
+                in_edition(&i, ed103.label()).unwrap_or(i)
+            } else {
+                i
+            }
+        })
+        .collect()
 }
 
 /// Run the runtime-XSD validator against a Sidecar Composition Map XML.
@@ -432,6 +481,19 @@ fn validate_composed(
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> Vec<ValidationIssue> {
+    validate_composed_in(instance_xml, schema_xml, foreign, cpl_id, schema, false)
+}
+
+/// [`validate_composed`]; with `opl_macros`, the document is an OPL whose
+/// macros are validated against the macro schemas (the `macros` module).
+fn validate_composed_in(
+    instance_xml: &str,
+    schema_xml: &str,
+    foreign: &[compose::Foreign],
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
+    opl_macros: bool,
+) -> Vec<ValidationIssue> {
     let prepared = compose::prepare(&inline_dcml_types(schema_xml));
     let schema_doc = match uppsala::parse(&prepared.text) {
         Ok(d) => d,
@@ -483,6 +545,23 @@ fn validate_composed(
     for name in island_unchecked {
         if !unchecked_types.contains(&name) {
             unchecked_types.push(name);
+        }
+    }
+    if opl_macros {
+        let macros = macros::validate(instance_xml, &instance_doc, schema_xml);
+        issues.extend(macros.issues);
+        // The types of the namespaces the macro pass validated were checked.
+        unchecked_types.retain(|t| {
+            !macros.validated.iter().any(|ns| {
+                t.strip_prefix('{')
+                    .and_then(|r| r.strip_prefix(ns))
+                    .is_some_and(|r| r.starts_with('}'))
+            })
+        });
+        for name in macros.unchecked {
+            if !unchecked_types.contains(&name) {
+                unchecked_types.push(name);
+            }
         }
     }
     if !unchecked_types.is_empty() {

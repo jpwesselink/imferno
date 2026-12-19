@@ -1,8 +1,8 @@
 //! Requirements of SMPTE ST 2067-100:2014 (Output Profile List).
 //!
-//! The macro types of ST 2067-101 and ST 2067-103 have no schema in
-//! imferno, so the schema pass skips those macros (their Name included);
-//! their structure is checked under their own standards.
+//! The macros of ST 2067-101 and ST 2067-103 are validated against the
+//! schema of their edition (their Name included); a macro of another
+//! specification is skipped by the schema pass.
 
 use super::ReqStrength::{Shall, ShallNot};
 use super::{c, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
@@ -17,7 +17,7 @@ const OTHER_MACROS: &str = "which elements of a macro of another specification h
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4 General
     part(&["4.1"], Shall, "An OPL is an XML document with one OutputProfileList element", "a document that is not well-formed XML is not recognised as an OPL; it is reported only as an XML asset imferno cannot read, not as a broken OPL", &["IMFERNO/XmlAssetParseError"]),
-    part(&["4.2"], Shall, "An OPL conforms to the schema of this standard", "the schema check skips the macros whose types it has no schema for (those of ST 2067-101, ST 2067-103 and other specifications), so their Name is not checked, and it does not report a Macro without an xsi:type, an instance of the abstract MacroType", &[
+    part(&["4.2"], Shall, "An OPL conforms to the schema of this standard", "the schema check skips the macros whose types it has no schema for (those of specifications other than ST 2067-101 and ST 2067-103), so their Name is not checked, and it does not report a Macro without an xsi:type, an instance of the abstract MacroType", &[
         "OutputProfileListTypeElementMissing",
         "OutputProfileListTypeUnexpectedElement",
         "OutputProfileListTypeValueInvalid",

@@ -1,6 +1,6 @@
 [package]
 name = "imferno-wasm"
-version = "3.0.1"
+version = "4.0.0"
 edition = "2021"
 description = "WebAssembly bindings for SMPTE ST 2067 IMF packages"
 license = "MIT"
@@ -17,7 +17,7 @@ default = ["mxf"]
 mxf = ["imferno-core/mxf"]
 
 [dependencies]
-imferno-core = { path = "../imferno-core", version = "3.0.1", default-features = false, features = ["uppsala-patched"] }
+imferno-core = { path = "../imferno-core", version = "4.0.0", default-features = false, features = ["uppsala-patched"] }
 wasm-bindgen = { workspace = true, features = ["serde-serialize"] }
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = ["console"] }

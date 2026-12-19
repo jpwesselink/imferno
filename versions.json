@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#336 feat/opl-macro-schemas",
-      "path": "/pr-336/"
     }
   ],
   "latest": "/v3.0.1/"

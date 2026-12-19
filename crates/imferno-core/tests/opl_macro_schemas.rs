@@ -144,6 +144,15 @@ fn a_broken_macro_is_a_rule_of_its_edition() {
                 scale(base, "1920", "-3"),
                 format!("ST2067-101:{edition}:A/LanczosTypeValueInvalid"),
             ),
+            // LanczosType extends the empty ScalingAlgorithmType with an
+            // attribute only: it has empty content.
+            (
+                scale(base, "1920", "3").replace(
+                    r#"parameterA="3"/>"#,
+                    r#"parameterA="3"><lanc:Taps>4</lanc:Taps></ism:Algorithm>"#,
+                ),
+                format!("ST2067-101:{edition}:A/LanczosTypeUnexpectedElement"),
+            ),
             (
                 DECODER.replace("<pdec:OutputReferenceImageSequence/>", ""),
                 format!("ST2067-101:{edition}:7.1/PixelDecoderTypeElementMissing"),
@@ -196,6 +205,17 @@ fn fill_color_types_take_the_edition_of_their_crop() {
         "{:?}",
         codes(&issues)
     );
+    // Each item of a triplet is an integer in the range of its type.
+    for value in ["64 64 x", "64 -1 64"] {
+        let issues = validate_opl_xml(&opl(S101_18, "", &crop("cs17:REC2020-RGB-10", value)));
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "ST2067-102:2022:4.1/REC2020RGB10ColorEncodingTypeValueInvalid"),
+            "{value}: {:?}",
+            codes(&issues)
+        );
+    }
     let issues = validate_opl_xml(&opl(S101_14, "", &crop("cs14:REC709-RGB-8", "1 2")));
     assert!(
         issues
@@ -246,4 +266,32 @@ fn a_bad_macro_name_is_a_rule_of_the_macro_type() {
         "{:?}",
         codes(&issues)
     );
+}
+
+/// The xsi:type of a FillColor names a type derived from ColorEncodingType.
+/// A triplet type of ST 2067-102 is a simple type, no color encoding type:
+/// the FillColor is one the crop's schema does not allow. (The crates.io
+/// uppsala needs the macro schemas rewritten, which loses this check.)
+#[cfg(feature = "uppsala-patched")]
+#[test]
+fn a_fill_color_type_not_derived_from_color_encoding_type_is_a_schema_rule() {
+    for (base, edition) in [(S101_14, "2014"), (S101_18, "2018")] {
+        let bad = crop("cs17:REC2020-RGB-10", "64 64 64").replace(
+            "cs17:REC2020-RGB-10-ColorEncodingType",
+            "cs17:Integer1024TripletType",
+        );
+        let issues = validate_opl_xml(&opl(base, "", &bad));
+        let code =
+            format!("ST2067-101:{edition}:9.1/ImageCropOutputImageSequenceUnexpectedElement");
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == code && i.full_text().contains("not derived")),
+            "{code}: {:#?}",
+            issues
+                .iter()
+                .map(|i| (&i.code, i.full_text()))
+                .collect::<Vec<_>>()
+        );
+    }
 }

@@ -67,6 +67,9 @@ pub(super) fn kind_of(message: &str) -> Option<XsdKind> {
         || has("should have empty content")
         || has("Duplicate element")
         || has("contain child elements")
+        // An xsi:type the element's declared type does not allow: the
+        // element, so typed, is not one the schema allows there.
+        || has("is not derived from the declared element type")
     {
         Some(XsdKind::UnexpectedElement)
     } else if has("Required attribute") {

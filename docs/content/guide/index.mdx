@@ -21,7 +21,7 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
 
 ## What imferno does
 
-- Parses the Asset Map, Volume Index, Packing Lists, CPLs, OPLs and Sidecar Composition Maps, and the header metadata of MXF track files
+- Parses the Asset Map, Volume Index, Packing Lists, CPLs, OPLs and Sidecar Composition Maps, and the header metadata of MXF track files. The MXF header metadata is read with the crates of [regxmllib-rs](https://jpwesselink.github.io/regxmllib-rs/), which also turn it into RegXML (ST 2001-1).
 - Validates them, edition by edition, against:
   - the Core Constraints (ST 2067-2), the Composition Playlist (ST 2067-3) and the Essence Component (ST 2067-5)
   - the Asset Map and Volume Index (ST 429-9) and the Packing List (ST 429-8, or the ST 2067-2 Packing List from 2016)

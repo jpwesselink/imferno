@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#335 ci/gh-pages-race",
+      "path": "/pr-335/"
     }
   ],
   "latest": "/v3.0.1/"

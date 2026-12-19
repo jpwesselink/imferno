@@ -427,12 +427,19 @@ fn merged_schema(
         "\n  <xs:element name=\"Macro\" type=\"imfopl:MacroType\"/>\n",
     );
     for &m in members {
-        text = compose::merge_into_primary(&text, &for_uppsala(set[m].xsd), &rebind, OPL_NS)?;
+        // The patched uppsala checks the macro schemas as written.
+        #[cfg(feature = "uppsala-patched")]
+        let xsd = set[m].xsd;
+        #[cfg(not(feature = "uppsala-patched"))]
+        let xsd = &for_uppsala(set[m].xsd);
+        text = compose::merge_into_primary(&text, xsd, &rebind, OPL_NS)?;
     }
     Ok(compose::prepare(&super::inline_dcml_types(&text)).text)
 }
 
-/// A macro schema rewritten for three constructs uppsala does not model.
+/// A macro schema rewritten for three constructs uppsala 0.12 from
+/// crates.io does not check; the patched fork (feature `uppsala-patched`)
+/// checks them as written and takes the schema unchanged.
 ///
 /// - A complex-content extension with no particles of its own (LanczosType
 ///   extends the empty ScalingAlgorithmType with an attribute) gets an empty
@@ -452,6 +459,7 @@ fn merged_schema(
 ///   item type, a named list type and the restriction: uppsala checks the
 ///   length of such a list but neither the type nor the bounds of its
 ///   items. The split types accept the same values.
+#[cfg(not(feature = "uppsala-patched"))]
 fn for_uppsala(xsd: &str) -> String {
     use std::sync::OnceLock;
     static EXTENSION: OnceLock<regex::Regex> = OnceLock::new();
@@ -503,6 +511,7 @@ mod tests {
     use super::*;
 
     /// The rewrites of [`for_uppsala`] apply to the schemas they are for.
+    #[cfg(not(feature = "uppsala-patched"))]
     #[test]
     fn the_uppsala_rewrites_apply() {
         use super::super::*;

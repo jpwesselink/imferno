@@ -106,17 +106,20 @@ downloads the zips every week and compares (see
   target namespace with a space in front of the URI, as Table 2 of the
   standard prints it. OPLs use the URI without the space; imferno reads it
   so.
-- **Rewritten for uppsala.** Three constructs of the macro schemas are
-  rewritten at validation time, not in the files (`for_uppsala` in
-  `src/xsd/macros.rs`), because uppsala does not check them as written:
-  LanczosType (a complex-content extension with no particles) gets an empty
-  sequence; each ST 2067-102 type (a simple-content restriction of
-  ColorEncodingType by a triplet type) becomes a simple-content extension
-  of its triplet type, with FillColor declared without a type; and each
-  triplet type (a list of an anonymous item type, restricted to three
-  items) is split into a named item type and a named list type. As
-  rewritten, a FillColor whose `xsi:type` does not derive from
-  ColorEncodingType is not reported by the schema check.
+- **Rewritten for uppsala from crates.io.** imferno's builds use a
+  patched uppsala (feature `uppsala-patched`) that checks the macro
+  schemas as written. uppsala 0.12 from crates.io does not check three of
+  their constructs, so a build without the feature rewrites them at
+  validation time, not in the files (`for_uppsala` in
+  `src/xsd/macros.rs`): LanczosType (a complex-content extension with no
+  particles) gets an empty sequence; each ST 2067-102 type (a
+  simple-content restriction of ColorEncodingType by a triplet type)
+  becomes a simple-content extension of its triplet type, with FillColor
+  declared without a type; and each triplet type (a list of an anonymous
+  item type, restricted to three items) is split into a named item type
+  and a named list type. Only in that build, a FillColor whose `xsi:type`
+  does not derive from ColorEncodingType is not reported by the schema
+  check.
 - **ST 429-8:2007.** The publication (`st429-8/20070625-pub`) holds only the
   standard. `SMPTE-429-8-PKL-2007.xsd` is the copy the SMPTE Registration
   Authority serves for the ST 429-8 namespace, vendored unmodified on

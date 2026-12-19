@@ -142,7 +142,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["8.2", "8.2"], Shall, "A Pixel Encoder maps each pixel by the scheme ColorEncoding names", PROCESS),
     na(&["8.3", "8.3"], Shall, "The output of a Pixel Encoder is images", OUTPUT),
     // 9 Image Crop Macro
-    part(&["9.1", "9.1"], Shall, "An Image Crop Macro has the type ImageCropMacroType of Table 4", "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType", CROP),
+    part(&["9.1", "9.1"], Shall, "An Image Crop Macro has the type ImageCropMacroType of Table 4", "a FillColor whose xsi:type is a type of another specification is checked to derive from ColorEncodingType only in builds with the patched uppsala, not in the imferno-core crate from crates.io", CROP),
     nm(&["9.2.1.1", "9.2.1.1"], Shall, "The input Annotation of an Image Crop describes the input images", FREE_TEXT),
     part(&["9.2.1.2", "9.2.1.2"], Shall, "The input Handle of an Image Crop is a Handle that references the input images", INPUT_HANDLE, HANDLE_RULES),
     nm(&["9.2.4.1", "9.2.4.1"], Shall, "The output Annotation of an Image Crop describes the output images", FREE_TEXT),
